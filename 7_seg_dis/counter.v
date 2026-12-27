@@ -1,7 +1,8 @@
 module sv_counter(input reset, clk, output reg [6:0] seg , output [3:0] an);
 
     reg [3:0] num;
-
+    reg [26:0] count;
+    parameter LAST = 99999999;
     always @(*) begin
         case (num)
             4'd0: seg = 7'b1000000;
@@ -17,6 +18,28 @@ module sv_counter(input reset, clk, output reg [6:0] seg , output [3:0] an);
             default: seg = 7'b1111111;  // all bars off
         endcase
     end
-    
+
+    always @(posedge clk)begin
+        if(reset)
+            num <=  4'd0;
+        else if(count == LAST)
+            if(num == 4'd9)
+                num <=4'd0;
+            else
+                num <=  num+1;
+
+    end
+
+    always @(posedge clk)begin
+        if(reset)
+            count <= 27'b0;
+        else if(count == LAST)
+            count <= 27'b0;
+        else
+            count <=count+1; 
+    end
+
+
+    assign an = 4'b1110;
 
 endmodule
