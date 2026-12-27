@@ -1,0 +1,4 @@
+*.log
+*.vcd
+test
+installLibs.sh_*
