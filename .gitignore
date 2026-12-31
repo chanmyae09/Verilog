@@ -2,3 +2,4 @@
 *.vcd
 test
 installLibs.sh_*
+*.out
