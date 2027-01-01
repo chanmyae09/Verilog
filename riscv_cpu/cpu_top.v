@@ -1,0 +1,67 @@
+module cpu_top(input clk, input reset);
+
+
+    wire [31:0] next_pc, pc_out, instr;
+
+    pc pc1(
+    .clk(clk),
+    .reset(reset),
+    .next_pc(next_pc),
+    .pc_out(pc_out)
+    );
+
+    imem imem1(
+        .addr(pc_out),
+        .out(instr)
+    );
+    assign next_pc = pc_out +4;
+
+    wire reg_write, mem_write, b_sel, wb_sel, branch, jal, jalr;
+    wire[2:0] imm_sel;
+    wire[1:0] alu_sel, wd_sel;
+    wire [31:0] imm, rd1, rd2, wd;
+
+    control control1(
+        .opcode(instr[6:0]),
+        .reg_write(reg_write),
+        .mem_write(mem_write),
+        .b_sel(b_sel),
+        .wb_sel(wb_sel),
+        .branch(branch),
+        .jal(jal),
+        .jalr(jalr),
+        .imm_sel(imm_sel),
+        .alu_sel(alu_sel),
+        .wd_sel(wd_sel)
+    );
+    imm_gen imm_gen1(.instr(instr), 
+    .imm_sel(imm_sel), 
+    .imm(imm)
+    );
+
+    regfile regfile1(
+        .rs1(instr[19:15]),
+        .rs2(instr[24:20]),
+        .rd(instr[11:7]),
+        .wd(wd),
+        .reg_write(reg_write),
+        .clk(clk),
+        .rd1(rd1),
+        .rd2(rd2)
+    );
+
+    wire [3:0] alu_op;
+    wire [31:0] alu_b, result;
+    wire zero;
+
+
+    assign alu_b = b_sel ? imm: rd2;
+    assign wd = result;
+    alu_control alu_control1(.alu_sel(alu_sel), .funct3(instr[14:12]), .inst30(instr[30]), .inst5(instr[5]), .alu_op(alu_op));
+    alu alu1(.a(rd1), .b(alu_b), .alu_op(alu_op), .result(result), .zero(zero));
+
+    
+
+
+
+endmodule
