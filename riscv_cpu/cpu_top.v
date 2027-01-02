@@ -15,7 +15,7 @@ module cpu_top(input clk, input reset);
         .out(instr)
     );
 
-
+    wire [3:0] we2;
     wire reg_write, mem_write, b_sel, wb_sel, branch, jal, jalr;
     wire[2:0] imm_sel;
     wire[1:0] alu_sel, wd_sel;
@@ -69,14 +69,18 @@ module cpu_top(input clk, input reset);
     assign next_pc = take ? target : pc_out + 4;
     wire [31:0] write_reg;
     wire [31:0] data_out;
-    assign write_reg =  wb_sel ? data_out : result;
+    wire [31:0]ld_out;
+    assign write_reg =  wb_sel ? ld_out : result;
     assign wd = wd_sel[0] ? (wd_sel[1] ? pc_out + imm : pc_out+4 ) : (wd_sel[1] ?  imm : write_reg);
 
 
-    dmem dmem1(.addr(result), .mem_write(mem_write), .to_write(rd2), .clk(clk), .data_out(data_out));
+    wire [31:0] wd2;
+    dmem dmem1(.addr(result), .mem_write(we2), .to_write(wd2), .clk(clk), .data_out(data_out));
 
-    
+    load_unit lu1(.mem_out(data_out), .alu_addr(result[1:0]), .funct3(instr[14:12]), .ld_out(ld_out));
 
+
+    store_unit su1(.rd2(rd2), .alu_addr(result[1:0]), .funct3(instr[14:12]), .mem_write(mem_write), .wd2(wd2), .we2(we2));
 
 
 endmodule
