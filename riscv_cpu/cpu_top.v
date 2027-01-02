@@ -2,7 +2,7 @@ module cpu_top(input clk, input reset);
 
 
     wire [31:0] next_pc, pc_out, instr;
-
+  
     pc pc1(
     .clk(clk),
     .reset(reset),
@@ -14,7 +14,7 @@ module cpu_top(input clk, input reset);
         .addr(pc_out),
         .out(instr)
     );
-    assign next_pc = pc_out +4;
+
 
     wire reg_write, mem_write, b_sel, wb_sel, branch, jal, jalr;
     wire[2:0] imm_sel;
@@ -56,9 +56,24 @@ module cpu_top(input clk, input reset);
 
 
     assign alu_b = b_sel ? imm: rd2;
-    assign wd = result;
+
     alu_control alu_control1(.alu_sel(alu_sel), .funct3(instr[14:12]), .inst30(instr[30]), .inst5(instr[5]), .alu_op(alu_op));
     alu alu1(.a(rd1), .b(alu_b), .alu_op(alu_op), .result(result), .zero(zero));
+    wire take; 
+    branch_unit branch_unit1(.funct3(instr[14:12]), .zero(zero),
+                             .lt(result[0]), .branch(branch),
+                             .jal(jal), .jalr(jalr), .take(take));
+
+    wire [31:0] target;
+    assign target = jalr? {result[31:1], 1'b0}: pc_out+imm;
+    assign next_pc = take ? target : pc_out + 4;
+    wire [31:0] write_reg;
+    wire [31:0] data_out;
+    assign write_reg =  wb_sel ? data_out : result;
+    assign wd = wd_sel[0] ? (wd_sel[1] ? pc_out + imm : pc_out+4 ) : (wd_sel[1] ?  imm : write_reg);
+
+
+    dmem dmem1(.addr(result), .mem_write(mem_write), .to_write(rd2), .clk(clk), .data_out(data_out));
 
     
 
